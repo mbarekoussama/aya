@@ -1,201 +1,444 @@
 <!DOCTYPE html>
-<html lang="fr">
+2
+<html lang="en">
+3
 <head>
+4
 <meta charset="utf-8">
+5
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Un bouquet pour toi 💐</title>
+6
+<title>A bouquet for you 💐</title>
+7
+<link rel="preconnect" href="https://fonts.googleapis.com">
+8
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+9
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Quicksand:wght@500;600&display=swap" rel="stylesheet">
+10
 <style>
+11
+
+
   *{margin:0;padding:0;box-sizing:border-box}
-  body{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;
-       background:linear-gradient(160deg,#2b1331,#6d2a54 60%,#c2577a);color:#fff;
-       font-family:Georgia,serif;text-align:center;padding:20px;overflow-x:hidden}
-  h1{font-size:clamp(1.6rem,6vw,2.6rem);margin-bottom:12px}
-  canvas{width:min(94vw,460px);aspect-ratio:1/1.1;touch-action:none;cursor:grab}
-  button{margin-top:16px;padding:14px 30px;font-size:1.1rem;border:0;border-radius:40px;background:#fff;color:#8a2c5c;cursor:pointer;font-family:inherit}
-  #message{max-width:480px;min-height:5em;margin-top:16px;font-size:1.15rem;line-height:1.6}
+12
+  body{min-height:100vh;min-height:100dvh;display:grid;place-items:center;align-content:center;
+13
+       padding:clamp(12px,3vw,32px);overflow-x:hidden;text-align:center;color:#5a2340;
+14
+       font-family:Quicksand,"Segoe UI",sans-serif;
+15
+       background:radial-gradient(circle at 20% 15%,#fff3e6,transparent 45%),
+16
+                  radial-gradient(circle at 85% 85%,#e6d4ff,transparent 50%),#ffd9e4}
+17
+  h1{font-family:"Great Vibes",cursive;font-weight:400;font-size:clamp(2.5rem,min(11vw,9vh),4.6rem);
+18
+     line-height:1.2;color:#b0285f;text-shadow:0 2px 0 #fff}
+19
+  canvas{display:block;width:min(94vw,520px,56vh);aspect-ratio:1/1.1;touch-action:none;cursor:grab}
+20
+  .texte{width:min(100%,480px);min-height:9rem;display:flex;flex-direction:column;align-items:center}
+21
+  button{margin-top:12px;padding:15px 34px;font:600 1.1rem Quicksand,"Segoe UI",sans-serif;border:0;border-radius:50px;
+22
+         background:linear-gradient(135deg,#e8457c,#a8327f);color:#fff;cursor:pointer;box-shadow:0 10px 24px #a8327f55}
+23
+  button:hover{filter:brightness(1.08)}
+24
+  #message{width:100%;margin-top:12px;padding:18px 22px;font-size:clamp(1.05rem,4.2vw,1.3rem);font-weight:500;line-height:1.6;
+25
+           background:#ffffffa6;border:1px solid #fff;border-radius:24px;box-shadow:0 12px 30px #a8327f22}
+26
+  #message:empty{visibility:hidden}
+27
   .petale{position:fixed;top:-30px;pointer-events:none;animation:tomber linear forwards}
+28
   @keyframes tomber{to{transform:translateY(110vh) rotate(360deg)}}
+29
+  /* wide screens or landscape phone: two columns */
+30
+  @media (orientation:landscape) and (min-width:640px){
+31
+    body{grid-template-columns:auto minmax(0,480px);column-gap:clamp(16px,5vw,64px);justify-content:center}
+32
+    canvas{grid-column:1;grid-row:1/3;width:min(48vw,76vh,600px)}
+33
+    h1{grid-column:2;grid-row:1;align-self:end}
+34
+    .texte{grid-column:2;grid-row:2;align-self:start}
+35
+  }
+36
 </style>
+37
 </head>
+38
 <body>
+39
 <h1 id="titre"></h1>
-<canvas id="bouquet" role="img" aria-label="Bouquet de fleurs en 3D, fais glisser pour tourner"></canvas>
-<button id="btn">Ouvrir mon cadeau 🎁</button>
-<p id="message" aria-live="polite"></p>
+40
+<canvas id="bouquet" role="img" aria-label="3D flower bouquet, drag to rotate"></canvas>
+41
+<div class="texte">
+42
+  <button id="btn">Open my gift 🎁</button>
+43
+  <p id="message" aria-live="polite"></p>
+44
+</div>
+45
 
+46
 <script>
-// ✏️ PERSONNALISE ICI
+47
+// ✏️ CUSTOMIZE HERE
+48
 const PRENOM  = "Aya";
-const MESSAGE = "Ces fleurs ne faneront jamais, comme ce que je ressens pour toi. ❤️";
+49
+const MESSAGE = "Of all the flowers in the world, I'd still choose you. ❤️";
+50
 const SIGNATURE = "— Oussama";
+51
 
+52
 const $ = id => document.getElementById(id);
-$("titre").textContent = "Pour toi, " + PRENOM + " 💐";
+53
+$("titre").textContent = "For you, " + PRENOM + " 💐";
+54
 
-// ---- bouquet en 3D (aucune bibliothèque) ----
+55
+// ---- 3D bouquet (no library) ----
+56
 const cv=$("bouquet"), ctx=cv.getContext("2d");
+57
 const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]], sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],
+58
  mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k], cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],
+59
  norm=a=>mul(a,1/(Math.hypot(...a)||1)), lim=v=>Math.max(0,Math.min(1,v));
+60
 const lisse=v=>{v=lim(v);return v*v*(3-2*v)};
+61
 const BASE=[0,-95,0];
+62
 const teintes=[[214,40,75],[255,130,160],[245,240,235],[235,60,100],[255,170,120],[190,110,225],[225,45,70],[255,190,205],[250,205,90]];
+63
 const tetes=[[0,132,0]];
+64
 for(let i=0;i<5;i++){const a=i*Math.PI*.4;tetes.push([Math.cos(a)*58,106,Math.sin(a)*58]);}
+65
 for(let i=0;i<8;i++){const a=i*Math.PI/4+.4;tetes.push([Math.cos(a)*100,64+(i%2)*10,Math.sin(a)*100]);}
+66
 
+67
 let faces=[];
+68
 const face=(pts,c,trait)=>faces.push({pts,c,trait});
-// un pétale courbe : part du coeur et se relève vers le bout
+69
+// a curved petal: starts at the heart and lifts toward the tip
+70
 function petal(centre,u,v,n,angle,long,large,incl,c){
+71
   const d=add(mul(u,Math.cos(angle)),mul(v,Math.sin(angle))), cote=cross(n,d);
+72
   const rad=add(mul(d,Math.cos(incl)),mul(n,Math.sin(incl)));
+73
   const haut=add(mul(n,Math.cos(incl)),mul(d,-Math.sin(incl)));
+74
   const pt=(s,w)=>{
+75
     const l=large*Math.sin(Math.PI*(.12+.76*s))*w*(s>.9?.75:1);
+76
     return add(centre,add(mul(rad,long*s),add(mul(cote,l),mul(haut,long*.28*(s*s+w*w*.5)))));
+77
   };
+78
   const S=[0,.35,.7,1], W=[-1,-.35,.35,1];
+79
   for(let i=0;i<3;i++)for(let j=0;j<3;j++)
+80
     face([pt(S[i],W[j]),pt(S[i+1],W[j]),pt(S[i+1],W[j+1]),pt(S[i],W[j+1])], c.map(x=>x*(.72+.14*i)), true);
+81
 }
+82
 function construire(t){
+83
   faces=[];
+84
   const pousse=lisse(t/1.4);
-  // tiges
+85
+  // stems
+86
   const bouts=tetes.map(h=>add(BASE,mul(sub(h,BASE),pousse)));
+87
   bouts.forEach(b=>{
+88
     const m=[b[0]*.25,(b[1]+BASE[1])/2,b[2]*.25];
+89
     let prec=BASE;
+90
     for(let k=1;k<=6;k++){
+91
       const s=k/6, p=add(add(mul(BASE,(1-s)**2),mul(m,2*s*(1-s))),mul(b,s*s));
+92
       [[3,0,0],[0,0,3]].forEach(e=>face([sub(prec,e),add(prec,e),add(p,e),sub(p,e)],[60,135,75]));
+93
       prec=p;
+94
     }
+95
   });
-  // feuilles
+96
+  // leaves
+97
   const f=lisse((t-.7)/1);
+98
   if(f>0)for(let i=0;i<11;i++){
+99
     const a=i*Math.PI*2/11+.15, n=norm([Math.cos(a)*.45,1,Math.sin(a)*.45]);
+100
     const u=norm(cross(n,[0,0,1])), v=cross(n,u);
+101
     const c=[Math.cos(a)*50,30+(i%3)*9,Math.sin(a)*50];
+102
     petal(c,u,v,n,Math.atan2(Math.sin(a)*v[2],Math.cos(a)*u[0]),82*f,18*f,.12,[55,145,80]);
+103
   }
-  // fleurs
+104
+  // flowers
+105
   tetes.forEach((h,i)=>{
+106
     const o=lisse((t-1.2-i*.14)/1.2); if(o<=0)return;
+107
     const centre=bouts[i], n=norm(sub(h,BASE)), u=norm(cross(n,[0,0,1])), v=cross(n,u), c=teintes[i%teintes.length];
+108
     [[8,36,17,.25],[6,28,15,.72],[5,19,12,1.15]].forEach(([nb,long,large,incl],r)=>{
+109
       for(let k=0;k<nb;k++)
+110
         petal(add(centre,mul(n,r*3)),u,v,n,k*Math.PI*2/nb+r*.6+i,long*o,large*o,incl+(1-o)*(1.45-incl),c.map(x=>x*(1-r*.07)));
+111
     });
+112
     for(let k=0;k<5;k++)petal(add(centre,mul(n,13)),u,v,n,k*1.257,8*o,5*o,.8,[250,180,30]);
+113
   });
-  // papier cadeau
+114
+  // wrapping paper
+115
   const N=24, anneau=(y,r,k)=>{const a=k*Math.PI*2/N;return[Math.cos(a)*r,y,Math.sin(a)*r]};
+116
   for(let k=0;k<N;k++){
+117
     const bord=j=>anneau(36+(j%2)*24,86+(j%2)*10,j);
+118
     face([anneau(-72,21,k),anneau(-72,21,k+1),bord(k+1),bord(k)],k%2?[247,225,215]:[237,208,198]);
+119
     face([anneau(-150,8,k),anneau(-150,8,k+1),anneau(-72,21,k+1),anneau(-72,21,k)],[232,200,190]);
+120
     face([anneau(-80,24,k),anneau(-80,24,k+1),anneau(-66,25,k+1),anneau(-66,25,k)],[205,35,55]);
+121
   }
-  // noeud
+122
+  // bow
+123
   [-1,1].forEach(s=>{
+124
     face([[0,-73,27],[s*36,-55,33],[s*40,-82,33]],[230,55,65],true);
+125
     face([[0,-73,27],[s*22,-122,30],[s*8,-126,30]],[190,30,50],true);
+126
   });
+127
 }
+128
 
-// ---- la boîte cadeau ----
+129
+// ---- the gift box ----
+130
 function pave(cx,cy,cz,dx,dy,dz,c,tr){
+131
   const P=(x,y,z)=>tr([cx+x*dx/2,cy+y*dy/2,cz+z*dz/2]);
+132
   [[[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]],[[1,-1,-1],[-1,-1,-1],[-1,1,-1],[1,1,-1]],
+133
    [[1,-1,1],[1,-1,-1],[1,1,-1],[1,1,1]],[[-1,-1,-1],[-1,-1,1],[-1,1,1],[-1,1,-1]],
+134
    [[-1,1,1],[1,1,1],[1,1,-1],[-1,1,-1]],[[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]]]
+135
   .forEach(q=>face(q.map(p=>P(...p)),c));
+136
 }
+137
 function boite(t,saut){
+138
   const chute=lisse((t-.7)/1.1), vol=lisse(t/1.1), k=1-chute;
+139
   if(k<=0)return;
+140
   const rouge=[200,40,80], or=[255,205,90];
+141
   const corps=([x,y,z])=>[x*k,(y+35)*k-35-chute*190+saut,z*k];
+142
   pave(0,-40,0,130,110,130,rouge,corps);
+143
   pave(0,-40,0,24,111,133,or,corps); pave(0,-40,0,133,111,24,or,corps);
-  // le couvercle s'envole
+144
+  // the lid flies off
+145
   const a=vol*2.2, ca=Math.cos(a), sa=Math.sin(a);
+146
   const couv=([x,y,z])=>{const Y=y-27;return[(x*ca-Y*sa)*k-vol*70,(x*sa+Y*ca)*k+27+vol*105+saut,z*k]};
+147
   pave(0,27,0,142,26,142,[225,55,95],couv);
+148
   pave(0,28,0,26,27,145,or,couv); pave(0,28,0,145,27,26,or,couv);
+149
   [-1,1].forEach(s=>{
+150
     face([[0,41,0],[s*46,72,14],[s*52,48,14]].map(couv),or,true);
+151
     face([[0,41,0],[s*14,72,-44],[s*36,52,-40]].map(couv),[240,180,60],true);
+152
   });
+153
 }
+154
 
+155
 let angle=.6, pente=.38, glisse=null, debut=null;
+156
 cv.onpointerdown=e=>{glisse=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};
+157
 cv.onpointermove=e=>{if(!glisse)return;
+158
   angle+=(e.clientX-glisse[0])*.012; pente=Math.max(-.2,Math.min(1.1,pente+(e.clientY-glisse[1])*.006));
+159
   glisse=[e.clientX,e.clientY]};
+160
 cv.onpointerup=cv.onpointercancel=()=>glisse=null;
+161
 
+162
 const LUMIERE=norm([-.4,.7,.6]);
+163
 function dessiner(maintenant){
+164
   const W=cv.clientWidth, H=cv.clientHeight, dpr=Math.min(2,devicePixelRatio||1);
+165
   if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+166
   ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
-  // avant l'ouverture : on voit le bouquet fermé
+167
+  // before opening: we see the closed bouquet
+168
   const t=debut===null?0:(maintenant-debut)/1000;
+169
   faces=[];
+170
   if(t>.6){
+171
     construire(t-.8);
-    const m=lisse((t-.6)/1.2); // le bouquet sort de la boîte
+172
+    const m=lisse((t-.6)/1.2); // the bouquet comes out of the box
+173
     faces.forEach(f=>f.pts=f.pts.map(([x,y,z])=>[x*m,(y+60)*m-60,z*m]));
+174
   }
+175
   boite(t,debut===null?Math.abs(Math.sin(maintenant/350))*9:0);
+176
   if(!glisse)angle+=.006;
+177
   const ca=Math.cos(angle), sa=Math.sin(angle), cp=Math.cos(pente), sp=Math.sin(pente), ech=W/300;
+178
   const tourner=([x,y,z])=>{const X=x*ca+z*sa, Z=z*ca-x*sa;return[X,y*cp-Z*sp,y*sp+Z*cp]};
+179
   const liste=faces.map(f=>{
+180
     const p=f.pts.map(tourner);
+181
     return {f,p,z:p.reduce((s,q)=>s+q[2],0)/p.length};
+182
   }).sort((a,b)=>a.z-b.z);
+183
   for(const {f,p} of liste){
+184
     const n=norm(cross(sub(p[1],p[0]),sub(p[2],p[0])));
+185
     const l=.62+.48*Math.abs(n[0]*LUMIERE[0]+n[1]*LUMIERE[1]+n[2]*LUMIERE[2]);
+186
     const coul=`rgb(${f.c.map(x=>Math.min(255,x*l)|0)})`;
+187
     ctx.beginPath();
+188
     p.forEach(([x,y,z])=>{const k=700/(700-z)*ech;ctx.lineTo(W/2+x*k,H/2-(y-4)*k)});
+189
     ctx.closePath(); ctx.fillStyle=coul; ctx.fill();
+190
     ctx.strokeStyle=coul; ctx.lineWidth=.8; ctx.stroke();
+191
   }
+192
   requestAnimationFrame(dessiner);
+193
 }
+194
 requestAnimationFrame(dessiner);
+195
 
+196
 function petale(){
+197
   const e = document.createElement("span");
+198
   e.className = "petale";
+199
   e.textContent = ["🌸","🌷","❤️","🌹"][Math.random()*4|0];
+200
   e.style.left = Math.random()*100 + "vw";
+201
   e.style.animationDuration = 4 + Math.random()*4 + "s";
+202
   document.body.appendChild(e);
+203
   setTimeout(() => e.remove(), 8000);
+204
 }
+205
 
+206
 function ouvrir(){
+207
   if(debut!==null)return;
+208
   $("btn").remove();
+209
   debut = performance.now();
+210
   setInterval(petale, 350);
+211
   const texte = [...(MESSAGE + " " + SIGNATURE)];
+212
   let i = 0;
+213
   setTimeout(function ecrire(){
+214
     if (i < texte.length){ $("message").textContent += texte[i++]; setTimeout(ecrire, 45); }
+215
   }, 4500);
+216
 }
+217
 $("btn").onclick = ouvrir;
-cv.addEventListener("click", ouvrir); // toucher la boîte l'ouvre aussi
+218
+cv.addEventListener("click", ouvrir); // tapping the box opens it too
+219
 </script>
+220
 </body>
+221
 </html>
+222

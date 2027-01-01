@@ -26,7 +26,7 @@
 <script>
 // ✏️ PERSONNALISE ICI
 const PRENOM  = "Aya";
-const MESSAGE = "Ces fleurs ne faneront jamais, comme ce que je ressens pour toi. Merci d'être dans ma vie. ❤️";
+const MESSAGE = "Ces fleurs ne faneront jamais, comme ce que je ressens pour toi. ❤️";
 const SIGNATURE = "— Oussama";
 
 const $ = id => document.getElementById(id);
@@ -106,7 +106,33 @@ function construire(t){
   });
 }
 
-let angle=0, pente=.38, glisse=null, debut=null;
+// ---- la boîte cadeau ----
+function pave(cx,cy,cz,dx,dy,dz,c,tr){
+  const P=(x,y,z)=>tr([cx+x*dx/2,cy+y*dy/2,cz+z*dz/2]);
+  [[[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]],[[1,-1,-1],[-1,-1,-1],[-1,1,-1],[1,1,-1]],
+   [[1,-1,1],[1,-1,-1],[1,1,-1],[1,1,1]],[[-1,-1,-1],[-1,-1,1],[-1,1,1],[-1,1,-1]],
+   [[-1,1,1],[1,1,1],[1,1,-1],[-1,1,-1]],[[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]]]
+  .forEach(q=>face(q.map(p=>P(...p)),c));
+}
+function boite(t,saut){
+  const chute=lisse((t-.7)/1.1), vol=lisse(t/1.1), k=1-chute;
+  if(k<=0)return;
+  const rouge=[200,40,80], or=[255,205,90];
+  const corps=([x,y,z])=>[x*k,(y+35)*k-35-chute*190+saut,z*k];
+  pave(0,-40,0,130,110,130,rouge,corps);
+  pave(0,-40,0,24,111,133,or,corps); pave(0,-40,0,133,111,24,or,corps);
+  // le couvercle s'envole
+  const a=vol*2.2, ca=Math.cos(a), sa=Math.sin(a);
+  const couv=([x,y,z])=>{const Y=y-27;return[(x*ca-Y*sa)*k-vol*70,(x*sa+Y*ca)*k+27+vol*105+saut,z*k]};
+  pave(0,27,0,142,26,142,[225,55,95],couv);
+  pave(0,28,0,26,27,145,or,couv); pave(0,28,0,145,27,26,or,couv);
+  [-1,1].forEach(s=>{
+    face([[0,41,0],[s*46,72,14],[s*52,48,14]].map(couv),or,true);
+    face([[0,41,0],[s*14,72,-44],[s*36,52,-40]].map(couv),[240,180,60],true);
+  });
+}
+
+let angle=.6, pente=.38, glisse=null, debut=null;
 cv.onpointerdown=e=>{glisse=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};
 cv.onpointermove=e=>{if(!glisse)return;
   angle+=(e.clientX-glisse[0])*.012; pente=Math.max(-.2,Math.min(1.1,pente+(e.clientY-glisse[1])*.006));
@@ -119,7 +145,14 @@ function dessiner(maintenant){
   if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
   ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
   // avant l'ouverture : on voit le bouquet fermé
-  construire(debut===null?1.4:(maintenant-debut)/1000);
+  const t=debut===null?0:(maintenant-debut)/1000;
+  faces=[];
+  if(t>.6){
+    construire(t-.8);
+    const m=lisse((t-.6)/1.2); // le bouquet sort de la boîte
+    faces.forEach(f=>f.pts=f.pts.map(([x,y,z])=>[x*m,(y+60)*m-60,z*m]));
+  }
+  boite(t,debut===null?Math.abs(Math.sin(maintenant/350))*9:0);
   if(!glisse)angle+=.006;
   const ca=Math.cos(angle), sa=Math.sin(angle), cp=Math.cos(pente), sp=Math.sin(pente), ech=W/300;
   const tourner=([x,y,z])=>{const X=x*ca+z*sa, Z=z*ca-x*sa;return[X,y*cp-Z*sp,y*sp+Z*cp]};
@@ -150,7 +183,8 @@ function petale(){
   setTimeout(() => e.remove(), 8000);
 }
 
-$("btn").onclick = () => {
+function ouvrir(){
+  if(debut!==null)return;
   $("btn").remove();
   debut = performance.now();
   setInterval(petale, 350);
@@ -158,8 +192,10 @@ $("btn").onclick = () => {
   let i = 0;
   setTimeout(function ecrire(){
     if (i < texte.length){ $("message").textContent += texte[i++]; setTimeout(ecrire, 45); }
-  }, 3200);
-};
+  }, 4500);
+}
+$("btn").onclick = ouvrir;
+cv.addEventListener("click", ouvrir); // toucher la boîte l'ouvre aussi
 </script>
 </body>
 </html>

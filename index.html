@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Un bouquet pour toi 💐</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+       background:linear-gradient(160deg,#2b1331,#6d2a54 60%,#c2577a);color:#fff;
+       font-family:Georgia,serif;text-align:center;padding:20px;overflow-x:hidden}
+  h1{font-size:clamp(1.6rem,6vw,2.6rem);margin-bottom:12px}
+  svg{width:min(92vw,420px);height:auto}
+  .tige{stroke:#3f8f4f;stroke-width:5;fill:none;stroke-linecap:round;stroke-dasharray:400;stroke-dashoffset:400}
+  .fleur,.feuille,.ruban{opacity:0;transform:scale(0);transform-box:fill-box;transform-origin:center}
+  .ouvert .tige{animation:pousser 1.5s ease forwards}
+  .ouvert .fleur,.ouvert .feuille,.ouvert .ruban{animation:eclore .9s cubic-bezier(.3,1.5,.5,1) forwards;animation-delay:var(--d)}
+  @keyframes pousser{to{stroke-dashoffset:0}}
+  @keyframes eclore{to{opacity:1;transform:scale(1)}}
+  button{margin-top:16px;padding:14px 30px;font-size:1.1rem;border:0;border-radius:40px;background:#fff;color:#8a2c5c;cursor:pointer;font-family:inherit}
+  #message{max-width:480px;min-height:5em;margin-top:16px;font-size:1.15rem;line-height:1.6}
+  .petale{position:fixed;top:-30px;pointer-events:none;animation:tomber linear forwards}
+  @keyframes tomber{to{transform:translateY(110vh) rotate(360deg)}}
+</style>
+</head>
+<body>
+<h1 id="titre"></h1>
+<svg id="bouquet" viewBox="0 0 400 420" role="img" aria-label="Bouquet de fleurs"></svg>
+<button id="btn">Ouvrir mon cadeau 🎁</button>
+<p id="message" aria-live="polite"></p>
+
+<script>
+// ✏️ PERSONNALISE ICI
+const PRENOM  = "Aya";
+const MESSAGE = "Ces fleurs ne faneront jamais, comme ce que je ressens pour toi.❤️" 
+
+
+const $ = id => document.getElementById(id);
+$("titre").textContent = "Pour toi, " + PRENOM + " 💐";
+
+const fleurs = [
+  [200, 70,"#ff4d6d"], [125,105,"#ffb3c6"], [275,105,"#ffd166"],
+  [80, 180,"#c77dff"], [165,165,"#ffffff"], [245,170,"#ff758f"], [320,180,"#ff9e6d"]
+];
+let s = "";
+fleurs.forEach(([x,y]) => s += `<path class="tige" d="M200 370 Q${(x+200)/2} ${y+130} ${x} ${y}"/>`);
+[[150,265,-35],[255,265,35],[120,225,-60],[285,225,60]].forEach(([x,y,r],i) =>
+  s += `<g transform="rotate(${r} ${x} ${y})"><ellipse class="feuille" style="--d:${.6+i*.1}s" cx="${x}" cy="${y}" rx="13" ry="34" fill="#4caf63"/></g>`);
+fleurs.forEach(([x,y,c],i) => {
+  let p = "";
+  for (let a=0;a<360;a+=45)
+    p += `<ellipse cx="${x}" cy="${y-24}" rx="15" ry="25" fill="${c}" stroke="#0002" transform="rotate(${a} ${x} ${y})"/>`;
+  s += `<g class="fleur" style="--d:${1.1+i*.25}s">${p}<circle cx="${x}" cy="${y}" r="15" fill="#f4a100"/></g>`;
+});
+// papier et ruban
+s += `<path d="M125 285 L200 410 L275 285 Q200 325 125 285Z" fill="#f7e1d7"/>
+<g class="ruban" style="--d:2.9s" fill="#e5383b"><path d="M200 355 L160 335 L162 375Z"/><path d="M200 355 L240 335 L238 375Z"/><circle cx="200" cy="355" r="10"/></g>`;
+$("bouquet").innerHTML = s;
+
+function petale(){
+  const e = document.createElement("span");
+  e.className = "petale";
+  e.textContent = ["🌸","🌷","❤️","🌹"][Math.random()*4|0];
+  e.style.left = Math.random()*100 + "vw";
+  e.style.animationDuration = 4 + Math.random()*4 + "s";
+  document.body.appendChild(e);
+  setTimeout(() => e.remove(), 8000);
+}
+
+$("btn").onclick = () => {
+  $("btn").remove();
+  $("bouquet").classList.add("ouvert");
+  setInterval(petale, 350);
+  const texte = [...(MESSAGE + " " + SIGNATURE)];
+  let i = 0;
+  setTimeout(function ecrire(){
+    if (i < texte.length){ $("message").textContent += texte[i++]; setTimeout(ecrire, 45); }
+  }, 3200);
+};
+</script>
+</body>
+</html>
